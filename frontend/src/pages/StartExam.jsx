@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 function StartExam() {
@@ -12,15 +11,28 @@ function StartExam() {
         exam ? exam.duration * 60 : 0
     );
     const [currentQuestion, setCurrentQuestion] = useState(0);
-
     const [tabSwitches, setTabSwitches] = useState(0);
     const MAX_SWITCHES = 3;
 
+    // Refs always hold the latest values, so an automatic submit
+    // never uses old answers or a wrong switch count.
+    const answersRef = useRef(answers);
+    const switchesRef = useRef(0);
+    const submittedRef = useRef(false);
+    const lastEventRef = useRef(0);
+
+    useEffect(() => {
+        answersRef.current = answers;
+    }, [answers]);
+
     function submitExam() {
+        if (submittedRef.current) return; // submit only once
+        submittedRef.current = true;
+
         const result = {
             examName: exam.examName,
-            answers,
-            tabSwitches,
+            answers: answersRef.current,
+            tabSwitches: switchesRef.current,
             submittedAt: new Date().toISOString()
         };
 
@@ -30,21 +42,16 @@ function StartExam() {
         navigate("/result");
     }
 
+    // Countdown timer: one interval, submits when time is over
     useEffect(() => {
-        if (!exam || timeLeft <= 0) return;
+        if (!exam) return;
 
         const timer = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(timer);
-                    return 0;
-                }
-                return prev - 1;
-            });
+            setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [exam, timeLeft]);
+    }, [exam]);
 
     useEffect(() => {
         if (exam && timeLeft === 0) {
@@ -52,24 +59,48 @@ function StartExam() {
         }
     }, [timeLeft]);
 
-    // Count each time the student leaves the exam tab
+    // Count each time the student leaves the exam (other tab OR other window)
     useEffect(() => {
-        function handleVisibility() {
-            if (document.hidden) {
-                setTabSwitches(count => count + 1);
+        function recordSwitch() {
+            const now = Date.now();
+            // one switch can fire two events, so ignore the second one
+            if (now - lastEventRef.current < 1000) return;
+            lastEventRef.current = now;
+
+            switchesRef.current += 1;
+            setTabSwitches(switchesRef.current);
+
+            if (switchesRef.current >= MAX_SWITCHES) {
+                submitExam();
             }
         }
 
+        function handleVisibility() {
+            if (document.hidden) recordSwitch();
+        }
+
         document.addEventListener("visibilitychange", handleVisibility);
-        return () => document.removeEventListener("visibilitychange", handleVisibility);
+        window.addEventListener("blur", recordSwitch);
+
+        return () => {
+            document.removeEventListener("visibilitychange", handleVisibility);
+            window.removeEventListener("blur", recordSwitch);
+        };
     }, []);
 
-    // Submit automatically when the limit is reached
+    // Block copy, cut, paste and right-click during the exam
     useEffect(() => {
-        if (exam && tabSwitches >= MAX_SWITCHES) {
-            submitExam();
+        function block(e) {
+            e.preventDefault();
         }
-    }, [tabSwitches]);
+
+        const events = ["copy", "cut", "paste", "contextmenu"];
+        events.forEach(name => document.addEventListener(name, block));
+
+        return () => {
+            events.forEach(name => document.removeEventListener(name, block));
+        };
+    }, []);
 
     if (!exam) {
         return <div className="dashboard">No exam available.</div>;
