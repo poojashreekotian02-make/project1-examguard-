@@ -30,7 +30,7 @@ function ExamInstructions() {
                 <ol>
                     <li>Read all questions carefully.</li>
                     <li>Do not refresh or close the examination window.</li>
-                    <li>Do not switch to other applications during the exam.</li>
+                    <li>Do not switch tabs or applications. The exam is submitted automatically on the third tab switch.</li>
                     <li>Answer all questions before submitting.</li>
                     <li>Your exam will automatically end when the timer reaches zero.</li>
                     <li>Click Submit Exam after completing the examination.</li>

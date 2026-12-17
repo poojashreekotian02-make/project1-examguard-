@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 function StartExam() {
     const navigate = useNavigate();
 
-    const exam = JSON.parse(localStorage.getItem("examData"));
+    const [exam] = useState(() => JSON.parse(localStorage.getItem("examData")));
 
     const [answers, setAnswers] = useState({});
     const [timeLeft, setTimeLeft] = useState(
@@ -13,10 +13,14 @@ function StartExam() {
     );
     const [currentQuestion, setCurrentQuestion] = useState(0);
 
+    const [tabSwitches, setTabSwitches] = useState(0);
+    const MAX_SWITCHES = 3;
+
     function submitExam() {
         const result = {
             examName: exam.examName,
             answers,
+            tabSwitches,
             submittedAt: new Date().toISOString()
         };
 
@@ -48,6 +52,25 @@ function StartExam() {
         }
     }, [timeLeft]);
 
+    // Count each time the student leaves the exam tab
+    useEffect(() => {
+        function handleVisibility() {
+            if (document.hidden) {
+                setTabSwitches(count => count + 1);
+            }
+        }
+
+        document.addEventListener("visibilitychange", handleVisibility);
+        return () => document.removeEventListener("visibilitychange", handleVisibility);
+    }, []);
+
+    // Submit automatically when the limit is reached
+    useEffect(() => {
+        if (exam && tabSwitches >= MAX_SWITCHES) {
+            submitExam();
+        }
+    }, [tabSwitches]);
+
     if (!exam) {
         return <div className="dashboard">No exam available.</div>;
     }
@@ -65,6 +88,13 @@ function StartExam() {
             <h3>
                 Time Left: {minutes}:{String(seconds).padStart(2, "0")}
             </h3>
+
+            {tabSwitches > 0 && (
+                <p role="alert" style={{ color: "#c62828", fontWeight: "bold" }}>
+                    Warning {tabSwitches} of {MAX_SWITCHES}: you left the exam tab.
+                    The exam is submitted automatically at {MAX_SWITCHES}.
+                </p>
+            )}
 
             <div className="card">
                 <h3>

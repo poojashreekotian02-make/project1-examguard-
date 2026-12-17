@@ -45,6 +45,7 @@ function Result() {
                 <p>Unattempted: {exam.questions.length - attempted}</p>
                 <p>Total Marks: {exam.totalMarks}</p>
                 <p>Marks Obtained: {score}</p>
+                <p>Tab Switches: {result.tabSwitches || 0}</p>
 
                 <h3>{passed ? "Congratulations! You Passed" : "You Failed"}</h3>
 
