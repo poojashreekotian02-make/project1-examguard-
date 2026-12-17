@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import {
-  BrowserRouter,
+  HashRouter,
   Routes,
   Route,
   Navigate
@@ -47,7 +47,7 @@ function App() {
   const [role, setRole] = useState("");
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       {role === "" ? (
         <Login onLogin={setRole} />
       ) : (
@@ -102,7 +102,7 @@ function App() {
 
         </Routes>
       )}
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
